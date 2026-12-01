@@ -5,6 +5,8 @@
 // iServ does not send these. Each day the admin exports the emails that are due, sends them from a Google Workspace
 // inbox (mail merge such as YAMM / GMass / Mailmeteor, or one at a time in Gmail), and marks them sent here. Never send
 // cold outreach through AWS SES: it carries iServ's sign-up and password emails.
+// Dec 1 2026: "Send a test email" (one sample email to any address, through SES, capped at 30 an hour), "Edit wording"
+// (DripEditor.tsx), the fox-and-logo header on every email's HTML, "Copy formatted email", and up to 1,000 a day.
 // API: GET outreach/drip/overview | preview | due | enrollments, PUT drip/settings, POST drip/enroll | mark-sent,
 // PATCH drip/enrollments/:id.
 import React, { useCallback, useEffect, useMemo, useState } from "react";
@@ -12,8 +14,9 @@ import useAxios from "../../hooks/useAxios";
 import { PageToolbar } from "../common";
 import ContentLoader from "../common/ContentLoader";
 import { Modal, STATES, fmtDate, label, statusBadge } from "./crm";
+import { TestSendCard, WordingEditor, copyFormatted } from "./DripEditor";
 
-type Step = { number: number; wait_days: number; subject: string; waiting: number };
+type Step = { number: number; wait_days: number; subject: string; waiting: number; edited?: boolean };
 type Campaign = { key: "schools" | "nonprofits" | "cities"; name: string; audience: string; description: string; steps: Step[]; counts: Record<string, number> };
 type Settings = { sender_name: string; sender_title: string; sender_email: string; organization_line: string; website: string; postal_address: string; daily_limit: number };
 type DueItem = {
@@ -77,8 +80,9 @@ const SenderCard: React.FC<{ axios: any; settings: Settings; onSaved: () => void
             </div>
           ))}
           <div className="col-md-4">
-            <label className="form-label fs-8 text-muted mb-1">Emails a day (keep 300–500)</label>
-            <input type="number" min={10} max={2000} className="form-control form-control-sm" value={form.daily_limit} onChange={(e) => set("daily_limit", e.target.value)} />
+            <label className="form-label fs-8 text-muted mb-1">Emails a day (up to 1,000)</label>
+            <input type="number" min={10} max={1000} className="form-control form-control-sm" value={form.daily_limit} onChange={(e) => set("daily_limit", e.target.value)} />
+            <div className="text-muted fs-8 mt-1">A new inbox should start near 100 a day and build up over 2–3 weeks.</div>
           </div>
           <div className="col-12">
             <label className="form-label fs-8 text-muted mb-1">Postal address (required by the CAN-SPAM Act in every commercial email; a P.O. box works)</label>
@@ -107,6 +111,8 @@ const DripCampaigns: React.FC = () => {
   const [missingAddress, setMissingAddress] = useState(false);
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const [viewing, setViewing] = useState<DueItem | null>(null);
+  const [editing, setEditing] = useState(false);
+  const [copied, setCopied] = useState<string | null>(null);
   // Add schools
   const [addState, setAddState] = useState("");
   const [addCounty, setAddCounty] = useState("");
@@ -217,7 +223,8 @@ const DripCampaigns: React.FC = () => {
             <li><b>When a school says yes:</b> set it to <i>Interested</i> or <i>Partnered</i> in the Schools Database. Its emails stop, and the nonprofit campaign can start for the nonprofits in its county, inviting them to post more projects for its students.</li>
             <li><b>Cities:</b> the same school also unlocks the cities campaign for the Parks & Recreation departments within 5 miles (Cities Database). Those emails say the school has already signed up, so the city knows students nearby are waiting for its projects.</li>
           </ol>
-          <div className="text-muted fs-7">Anyone you mark Replied, Joined, Declined or Do not contact stops getting campaign emails. If someone replies "unsubscribe", set them to Do not contact. Don't send these through iServ's own mail service (AWS SES): it carries sign-up and password emails and can be paused by complaints.</div>
+          <div className="text-muted fs-7">Anyone you mark Replied, Joined, Declined or Do not contact stops getting campaign emails. If someone replies "unsubscribe", set them to Do not contact. Don't send the campaign itself through iServ's own mail service (AWS SES): it carries sign-up and password emails and can be paused by complaints. Test emails to yourself are fine.</div>
+          <div className="text-muted fs-7 mt-2">The fox and logo appear at the top of the formatted email: the preview, test emails, the CSV's <code>body_html</code> column and <i>Copy formatted email</i> (paste it into a Gmail message). <i>Open in Gmail</i> can only carry plain text, so it has no picture.</div>
         </div>
 
         {settings ? <SenderCard axios={axios} settings={settings} onSaved={() => { loadOverview(); if (due) loadDue(); }} /> : null}
@@ -233,7 +240,10 @@ const DripCampaigns: React.FC = () => {
         {campaign ? (
           <>
             <div className="card card-body mb-5">
-              <div className="fw-bold fs-4">{campaign.name}</div>
+              <div className="d-flex flex-wrap gap-2 align-items-center">
+                <div className="fw-bold fs-4 me-auto">{campaign.name}</div>
+                <button className="btn btn-sm btn-light-primary" onClick={() => setEditing(true)}>Edit wording</button>
+              </div>
               <div className="text-muted fs-6 mb-4">{campaign.description}</div>
               <div className="is-stat-grid mb-5">
                 {[["due", "Due now"], ["active", "In progress"], ["paused", "Paused"], ["completed", "Got every email"], ["stopped", "Stopped (answered / opted out)"]].map(([k, l]) => (
@@ -251,7 +261,7 @@ const DripCampaigns: React.FC = () => {
                       <tr key={s.number}>
                         <td className="fw-bold">{s.number}</td>
                         <td className="text-muted fs-7">{s.wait_days === 0 ? "Right away" : `${s.wait_days} days after email ${s.number - 1}`}</td>
-                        <td>{s.subject}</td>
+                        <td>{s.subject}{s.edited ? <span className="badge badge-light-warning ms-2">Edited</span> : null}</td>
                         <td className="text-center">{s.waiting}</td>
                         <td className="text-end"><button className="btn btn-sm btn-light" onClick={() => openPreview(s.number)}>Preview</button></td>
                       </tr>
@@ -260,6 +270,8 @@ const DripCampaigns: React.FC = () => {
                 </table>
               </div>
             </div>
+
+            <TestSendCard axios={axios} campaign={campaign.key} steps={campaign.steps} senderEmail={settings?.sender_email} />
 
             {/* Add people */}
             <div className="card card-body mb-5">
@@ -432,20 +444,27 @@ const DripCampaigns: React.FC = () => {
           {!preview.email ? <div className="text-muted">Loading…</div> : (
             <>
               <div className="mb-3"><span className="text-muted fs-8 text-uppercase fw-bold">Subject</span><div className="fw-bold fs-5">{preview.email.subject}</div></div>
-              <div className="rounded p-4" style={{ background: "#fff", color: "#111", whiteSpace: "normal" }} dangerouslySetInnerHTML={{ __html: preview.email.body_html }} />
+              <div className="rounded p-4" style={{ background: "#f3f4f6", color: "#111", whiteSpace: "normal" }} dangerouslySetInnerHTML={{ __html: preview.email.body_html }} />
             </>
           )}
         </Modal>
       ) : null}
 
+      {editing && campaign ? (
+        <WordingEditor axios={axios} campaign={campaign.key} campaignName={campaign.name} senderEmail={settings?.sender_email}
+          onClose={() => setEditing(false)} onSaved={() => { loadOverview(); if (due) loadDue(); }} />
+      ) : null}
+
       {viewing ? (
-        <Modal size="lg" onClose={() => setViewing(null)} title={viewing.subject} subtitle={`To ${viewing.to_name ? `${viewing.to_name} <${viewing.to_email}>` : viewing.to_email} · email ${viewing.step_number} of ${viewing.total_steps}`}>
-          <div className="rounded p-4 mb-4" style={{ background: "#fff", color: "#111" }} dangerouslySetInnerHTML={{ __html: viewing.body_html }} />
+        <Modal size="lg" onClose={() => { setViewing(null); setCopied(null); }} title={viewing.subject} subtitle={`To ${viewing.to_name ? `${viewing.to_name} <${viewing.to_email}>` : viewing.to_email} · email ${viewing.step_number} of ${viewing.total_steps}`}>
+          <div className="rounded p-4 mb-4" style={{ background: "#f3f4f6", color: "#111" }} dangerouslySetInnerHTML={{ __html: viewing.body_html }} />
           <div className="d-flex flex-wrap gap-2">
             <a className="btn btn-sm btn-primary" href={gmailLink(viewing, settings?.sender_email)} target="_blank" rel="noopener noreferrer">Open in Gmail</a>
-            <button className="btn btn-sm btn-light" onClick={() => navigator.clipboard?.writeText(viewing.body_text)}>Copy text</button>
+            <button className="btn btn-sm btn-light" onClick={async () => { const ok = await copyFormatted(viewing.body_html, viewing.body_text); setCopied(ok ? "Copied with the logo. Paste it into the Gmail message." : "Copied as plain text (this browser can't copy formatting)."); }}>Copy formatted email</button>
+            <button className="btn btn-sm btn-light" onClick={() => { navigator.clipboard?.writeText(viewing.body_text); setCopied("Plain text copied."); }}>Copy text</button>
             <button className="btn btn-sm btn-success ms-auto" onClick={() => markSent([viewing])}>Mark sent</button>
           </div>
+          {copied ? <div className="text-success fs-7 mt-2">{copied}</div> : null}
         </Modal>
       ) : null}
     </>
