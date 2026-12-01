@@ -40,6 +40,7 @@ const sections: { heading: string; items: NavItem[] }[] = [
     items: [
       { label: "Non-Profit Database", to: "/nonprofit-database", icon: "ki-handcart" },
       { label: "Schools Database", to: "/schools-database", icon: "ki-teacher", also: ["/outreach-schools"] },
+      { label: "Private & Alt Schools", to: "/alt-schools-database", icon: "ki-book-open" },
       { label: "Cities Database", to: "/cities-database", icon: "ki-tree" },
       { label: "Churches Database", to: "/churches-database", icon: "ki-home-2" },
       { label: "Drip Campaigns", to: "/drip-campaigns", icon: "ki-sms" },

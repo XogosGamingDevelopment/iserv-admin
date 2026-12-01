@@ -15,9 +15,10 @@ import { PageToolbar } from "../common";
 import ContentLoader from "../common/ContentLoader";
 import { Modal, STATES, fmtDate, label, statusBadge } from "./crm";
 import { TestSendCard, WordingEditor, copyFormatted } from "./DripEditor";
+import DripHistory from "./DripHistory";
 
 type Step = { number: number; wait_days: number; subject: string; waiting: number; edited?: boolean };
-type Campaign = { key: "schools" | "nonprofits" | "cities"; name: string; audience: string; description: string; steps: Step[]; counts: Record<string, number> };
+type Campaign = { key: "schools" | "nonprofits" | "cities" | "alt_schools"; name: string; audience: string; description: string; steps: Step[]; counts: Record<string, number> };
 type Settings = { sender_name: string; sender_title: string; sender_email: string; organization_line: string; website: string; postal_address: string; daily_limit: number };
 type DueItem = {
   id: string; step: number; step_number: number; total_steps: number; to_email: string; to_name?: string | null; to_role?: string | null;
@@ -27,8 +28,9 @@ type InterestedSchool = {
   _id: string; name: string; district?: string | null; city?: string | null; state: string; area: string; outreach_status: string; nonprofits_enrolled: number;
   cities_near?: number; cities_near_with_email?: number; cities_near_names?: string[]; cities_enrolled?: number;
 };
-const TAB_LABEL: Record<string, string> = { schools: "1 · Schools", nonprofits: "2 · Nonprofits", cities: "3 · Cities" };
-const TARGET_LABEL: Record<string, string> = { schools: "School", nonprofits: "Nonprofit", cities: "City" };
+const TAB_LABEL: Record<string, string> = { schools: "1 · Schools", nonprofits: "2 · Nonprofits", cities: "3 · Cities", alt_schools: "4 · Private & alternative" };
+const TARGET_LABEL: Record<string, string> = { schools: "School", nonprofits: "Nonprofit", cities: "City", alt_schools: "School / co-op" };
+const ALT_KINDS: [string, string][] = [["", "Every kind"], ["private", "Private schools"], ["montessori", "Montessori"], ["microschool", "Microschools"], ["hybrid", "Hybrid / university-model"], ["homeschool_coop", "Homeschool co-ops"], ["online_private", "Private online schools"], ["other", "Other"]];
 type EnrollmentRow = {
   _id: string; campaign: string; to_email: string; to_name?: string | null; to_role?: string | null; step: number; total_steps: number; status: string;
   stop_reason?: string | null; next_due_at?: string | null; last_sent_at?: string | null; target_name: string; target_place: string; via_school_name?: string | null;
@@ -102,7 +104,7 @@ const DripCampaigns: React.FC = () => {
   const [campaigns, setCampaigns] = useState<Campaign[]>([]);
   const [settings, setSettings] = useState<Settings | null>(null);
   const [interested, setInterested] = useState<InterestedSchool[]>([]);
-  const [tab, setTab] = useState<"schools" | "nonprofits" | "cities">("schools");
+  const [tab, setTab] = useState<"schools" | "nonprofits" | "cities" | "alt_schools">("schools");
   const [loading, setLoading] = useState(false);
   const [preview, setPreview] = useState<{ step: number; email?: any } | null>(null);
   // Due now
@@ -113,10 +115,13 @@ const DripCampaigns: React.FC = () => {
   const [viewing, setViewing] = useState<DueItem | null>(null);
   const [editing, setEditing] = useState(false);
   const [copied, setCopied] = useState<string | null>(null);
+  const [historyKey, setHistoryKey] = useState(0);
   // Add schools
   const [addState, setAddState] = useState("");
   const [addCounty, setAddCounty] = useState("");
   const [who, setWho] = useState<"best" | "all">("best");
+  const [altKind, setAltKind] = useState("");
+  const [altHighSchool, setAltHighSchool] = useState(true);
   // People
   const [people, setPeople] = useState<EnrollmentRow[]>([]);
   const [peopleTotal, setPeopleTotal] = useState(0);
@@ -178,6 +183,16 @@ const DripCampaigns: React.FC = () => {
       refreshAll();
     } catch (e) { console.error("enroll schools", e); }
   };
+  const enrollAlt = async () => {
+    if (!addState) return;
+    const where = addCounty ? `${addCounty} County, ${addState}` : addState;
+    const kind = ALT_KINDS.find(([v]) => v === altKind)?.[1].toLowerCase() ?? "schools";
+    if (!window.confirm(`Add every not-yet-answered ${altKind ? kind : "private or alternative school"} in ${where}${altHighSchool ? " with high school grades" : ""} that has an email to this campaign (${who === "best" ? "one contact each" : "every contact"})?`)) return;
+    try {
+      await axios({ url: "outreach/drip/enroll", method: "POST", data: { campaign: "alt_schools", filter: { state: addState, county: addCounty || undefined, kind: altKind || undefined, high_school_only: altHighSchool }, who }, timeout: 60000 });
+      refreshAll();
+    } catch (e) { console.error("enroll alt schools", e); }
+  };
   const enrollCities = async (s: InterestedSchool) => {
     if (!window.confirm(`Start the cities campaign for the Parks & Recreation departments within 5 miles of ${s.name}?`)) return;
     try {
@@ -200,7 +215,7 @@ const DripCampaigns: React.FC = () => {
     try {
       await axios({ url: "outreach/drip/mark-sent", method: "POST", data: { items: items.map((i) => ({ id: i.id, step: i.step })) }, timeout: 120000 });
       setViewing(null);
-      loadDue(); loadOverview(); loadPeople();
+      loadDue(); loadOverview(); loadPeople(); setHistoryKey((k) => k + 1);
     } catch (e) { console.error("mark sent", e); }
   };
   const setPersonStatus = async (e: EnrollmentRow, status: string) => {
@@ -219,6 +234,7 @@ const DripCampaigns: React.FC = () => {
           <div className="fw-bold fs-4 mb-2">How it works</div>
           <ol className="mb-2 fs-6">
             <li><b>Schools:</b> add the schools of a state (or one county) to the schools campaign. Each gets four emails over about three weeks about iServ, the verified Service Certificate and how staff track hours.</li>
+            <li><b>When emails go out:</b> iServ never sends campaign emails by itself. Adding schools makes email 1 due right away: it shows up in <i>Due now</i> and goes out when you send it from your inbox. Each later email comes due a few days after you click <i>Mark sent</i> for the one before it (the days are on each email below). If you skip a day, the emails just wait.</li>
             <li><b>Every day:</b> open <i>Due now</i>, download the CSV and send it with a mail merge from your Google Workspace inbox (YAMM, GMass or Mailmeteor), or send one at a time with <i>Open in Gmail</i>. Then click <i>Mark sent</i>. The next email comes due a few days later.</li>
             <li><b>When a school says yes:</b> set it to <i>Interested</i> or <i>Partnered</i> in the Schools Database. Its emails stop, and the nonprofit campaign can start for the nonprofits in its county, inviting them to post more projects for its students.</li>
             <li><b>Cities:</b> the same school also unlocks the cities campaign for the Parks & Recreation departments within 5 miles (Cities Database). Those emails say the school has already signed up, so the city knows students nearby are waiting for its projects.</li>
@@ -290,6 +306,30 @@ const DripCampaigns: React.FC = () => {
                       <option value="all">Everyone with an email at each school</option>
                     </select>
                     <button className="btn btn-sm btn-primary" disabled={!addState} onClick={enrollSchools}>Add to schools campaign</button>
+                  </div>
+                </>
+              ) : tab === "alt_schools" ? (
+                <>
+                  <div className="fw-bold fs-5 mb-1">Add private & alternative schools</div>
+                  <div className="text-muted fs-7 mb-3">Adds schools and co-ops from the Private & Alternative Schools Database that haven't answered yet and have an email. Anyone already in the campaign, declined or marked do-not-contact is skipped. Single schools can also be added from their pop-up.</div>
+                  <div className="d-flex flex-wrap gap-3 align-items-center">
+                    <select className="form-select form-select-sm w-auto" value={addState} onChange={(e) => setAddState(e.target.value)} aria-label="State">
+                      <option value="">Choose a state…</option>
+                      {STATES.filter(([v]) => v).map(([v, l]) => <option key={v} value={v}>{l}</option>)}
+                    </select>
+                    <input className="form-control form-control-sm w-200px" placeholder="County (optional)" value={addCounty} onChange={(e) => setAddCounty(e.target.value)} />
+                    <select className="form-select form-select-sm w-auto" value={altKind} onChange={(e) => setAltKind(e.target.value)} aria-label="Kind of school">
+                      {ALT_KINDS.map(([v, l]) => <option key={v} value={v}>{l}</option>)}
+                    </select>
+                    <label className="form-check form-check-sm form-check-custom mb-0">
+                      <input className="form-check-input" type="checkbox" checked={altHighSchool} onChange={(e) => setAltHighSchool(e.target.checked)} />
+                      <span className="form-check-label">Only those with high school grades</span>
+                    </label>
+                    <select className="form-select form-select-sm w-auto" value={who} onChange={(e) => setWho(e.target.value as any)} aria-label="Who at each school">
+                      <option value="best">One person each (head of school or co-op contact)</option>
+                      <option value="all">Everyone with an email</option>
+                    </select>
+                    <button className="btn btn-sm btn-primary" disabled={!addState} onClick={enrollAlt}>Add to this campaign</button>
                   </div>
                 </>
               ) : tab === "cities" ? (
@@ -390,6 +430,8 @@ const DripCampaigns: React.FC = () => {
                 </>
               )}
             </div>
+
+            <DripHistory axios={axios} campaign={campaign.key} campaignName={campaign.name} refreshKey={historyKey} dailyLimit={settings?.daily_limit} />
 
             {/* People in the campaign */}
             <div className="card card-body mb-5">

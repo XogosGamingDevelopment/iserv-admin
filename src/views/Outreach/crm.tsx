@@ -46,10 +46,10 @@ export type Enrollment = {
   status: string; stop_reason?: string | null; next_due_at?: string | null; last_sent_at?: string | null;
 };
 export type Drip = { campaign: string; status: string; step: number; total: number; people: number } | null;
-export const CAMPAIGN_NAMES: Record<string, string> = { schools: "Schools campaign", nonprofits: "Nonprofit campaign", cities: "Cities campaign" };
+export const CAMPAIGN_NAMES: Record<string, string> = { schools: "Schools campaign", nonprofits: "Nonprofit campaign", cities: "Cities campaign", alt_schools: "Private & alternative schools campaign" };
 export const CITY_STATUSES = ["not_contacted", "contacted", "replied", "joined", "declined", "do_not_contact"];
 export const CHURCH_STATUSES = ["not_contacted", "contacted", "replied", "joined", "declined", "do_not_contact"];
-export type TargetType = "organization" | "school" | "city" | "church";
+export type TargetType = "organization" | "school" | "city" | "church" | "alt_school";
 
 /** Small "Campaign: email 2 of 4" chip for list rows. */
 export const DripChip: React.FC<{ drip: Drip }> = ({ drip }) => {
@@ -243,7 +243,7 @@ export const ContactLog: React.FC<{
 /* ---------------------------------------------------------------- campaign panel */
 
 export const CampaignPanel: React.FC<{
-  axios: any; campaign: "schools" | "nonprofits" | "cities"; targetId: string; enrollments: Enrollment[]; people: { email: string; name: string | null; role: string }[];
+  axios: any; campaign: "schools" | "nonprofits" | "cities" | "alt_schools"; targetId: string; enrollments: Enrollment[]; people: { email: string; name: string | null; role: string }[];
   blocked?: string | null; viaSchool?: string | null; onChange: () => void;
 }> = ({ axios, campaign, targetId, enrollments, people, blocked, viaSchool, onChange }) => {
   const [busy, setBusy] = useState(false);
