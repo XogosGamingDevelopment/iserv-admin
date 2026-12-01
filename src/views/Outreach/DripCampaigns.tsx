@@ -2,9 +2,9 @@
 //   1. Schools: introduce iServ to high schools.
 //   2. Nonprofits: when a school wants iServ (status Interested / Partnered), invite the nonprofits in its county.
 //   3. Cities (Nov 25): the same trigger invites the Parks & Recreation departments of cities within 5 miles.
-// iServ does not send these. Each day the admin exports the emails that are due, sends them from a Google Workspace
-// inbox (mail merge such as YAMM / GMass / Mailmeteor, or one at a time in Gmail), and marks them sent here. Never send
-// cold outreach through AWS SES: it carries iServ's sign-up and password emails.
+// Sending: by hand (export the due emails, mail merge from Google Workspace, Mark sent) or, since Dec 1 2026, Automatic
+// sending (DripAutoSend.tsx): through Amazon SES for now, by the owner's choice, capped at 200 a day and stopped if the
+// shared SES account's complaints/bounces climb (it carries iServ's sign-up and password emails), then Gmail.
 // Dec 1 2026: "Send a test email" (one sample email to any address, through SES, capped at 30 an hour), "Edit wording"
 // (DripEditor.tsx), the fox-and-logo header on every email's HTML, "Copy formatted email", and up to 1,000 a day.
 // API: GET outreach/drip/overview | preview | due | enrollments, PUT drip/settings, POST drip/enroll | mark-sent,
@@ -16,6 +16,7 @@ import ContentLoader from "../common/ContentLoader";
 import { Modal, STATES, fmtDate, label, statusBadge } from "./crm";
 import { TestSendCard, WordingEditor, copyFormatted } from "./DripEditor";
 import DripHistory from "./DripHistory";
+import DripAutoSend from "./DripAutoSend";
 
 type Step = { number: number; wait_days: number; subject: string; waiting: number; edited?: boolean };
 type Campaign = { key: "schools" | "nonprofits" | "cities" | "alt_schools"; name: string; audience: string; description: string; steps: Step[]; counts: Record<string, number> };
@@ -234,16 +235,17 @@ const DripCampaigns: React.FC = () => {
           <div className="fw-bold fs-4 mb-2">How it works</div>
           <ol className="mb-2 fs-6">
             <li><b>Schools:</b> add the schools of a state (or one county) to the schools campaign. Each gets four emails over about three weeks about iServ, the verified Service Certificate and how staff track hours.</li>
-            <li><b>When emails go out:</b> iServ never sends campaign emails by itself. Adding schools makes email 1 due right away: it shows up in <i>Due now</i> and goes out when you send it from your inbox. Each later email comes due a few days after you click <i>Mark sent</i> for the one before it (the days are on each email below). If you skip a day, the emails just wait.</li>
-            <li><b>Every day:</b> open <i>Due now</i>, download the CSV and send it with a mail merge from your Google Workspace inbox (YAMM, GMass or Mailmeteor), or send one at a time with <i>Open in Gmail</i>. Then click <i>Mark sent</i>. The next email comes due a few days later.</li>
+            <li><b>When emails go out:</b> adding schools makes email 1 due right away (it shows in <i>Due now</i>). With <b>Automatic sending</b> on, iServ sends due emails from your inbox on weekdays, 8 AM to 4 PM Central, up to your daily limit, and marks them sent: through Amazon SES for now (at most 200 a day), or through Gmail once you connect it. With it off, nothing goes out until you send them yourself. Each later email comes due a few days after the one before it was sent (the days are on each email below).</li>
+            <li><b>Sending by hand instead:</b> open <i>Due now</i>, download the CSV and send it with a mail merge from your Google Workspace inbox (YAMM, GMass or Mailmeteor), or send one at a time with <i>Open in Gmail</i>. Then click <i>Mark sent</i>. Everything sent shows in <b>Email History</b>.</li>
             <li><b>When a school says yes:</b> set it to <i>Interested</i> or <i>Partnered</i> in the Schools Database. Its emails stop, and the nonprofit campaign can start for the nonprofits in its county, inviting them to post more projects for its students.</li>
             <li><b>Cities:</b> the same school also unlocks the cities campaign for the Parks & Recreation departments within 5 miles (Cities Database). Those emails say the school has already signed up, so the city knows students nearby are waiting for its projects.</li>
           </ol>
-          <div className="text-muted fs-7">Anyone you mark Replied, Joined, Declined or Do not contact stops getting campaign emails. If someone replies "unsubscribe", set them to Do not contact. Don't send the campaign itself through iServ's own mail service (AWS SES): it carries sign-up and password emails and can be paused by complaints. Test emails to yourself are fine.</div>
+          <div className="text-muted fs-7">Anyone you mark Replied, Joined, Declined or Do not contact stops getting campaign emails. If someone replies "unsubscribe", set them to Do not contact. Amazon SES also carries iServ's sign-up and password emails, so campaign sending through it is capped and stops by itself if complaints or bounces climb; move to Gmail when you can.</div>
           <div className="text-muted fs-7 mt-2">The fox and logo appear at the top of the formatted email: the preview, test emails, the CSV's <code>body_html</code> column and <i>Copy formatted email</i> (paste it into a Gmail message). <i>Open in Gmail</i> can only carry plain text, so it has no picture.</div>
         </div>
 
         {settings ? <SenderCard axios={axios} settings={settings} onSaved={() => { loadOverview(); if (due) loadDue(); }} /> : null}
+        {settings ? <DripAutoSend axios={axios} onChange={() => { loadOverview(); loadPeople(); setHistoryKey((k) => k + 1); if (due) loadDue(); }} /> : null}
 
         <div className="is-tabs mb-5" role="tablist">
           {campaigns.map((x) => (

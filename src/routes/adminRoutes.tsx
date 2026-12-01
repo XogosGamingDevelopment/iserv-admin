@@ -38,6 +38,7 @@ import NonprofitDatabase from '../views/Outreach/NonprofitDatabase';
 import SchoolsDatabase from '../views/Outreach/SchoolsDatabase';
 import DripCampaigns from '../views/Outreach/DripCampaigns';
 import AltSchoolsDatabase from '../views/Outreach/AltSchoolsDatabase';
+import EmailHistory from '../views/Outreach/EmailHistory';
 import CitiesDatabase from '../views/Outreach/CitiesDatabase';
 import ChurchesDatabase from '../views/Outreach/ChurchesDatabase';
 
@@ -283,6 +284,13 @@ const ClientRoutes = () => (
 		  element={
 		    <ProtectedRoute allowedRoles={ADMINS}>
 			  <AltSchoolsDatabase />
+		    </ProtectedRoute>
+		  }
+		/>
+		<Route path='/email-history'
+		  element={
+		    <ProtectedRoute allowedRoles={ADMINS}>
+			  <EmailHistory />
 		    </ProtectedRoute>
 		  }
 		/>

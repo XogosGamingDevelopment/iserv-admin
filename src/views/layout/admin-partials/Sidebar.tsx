@@ -44,6 +44,7 @@ const sections: { heading: string; items: NavItem[] }[] = [
       { label: "Cities Database", to: "/cities-database", icon: "ki-tree" },
       { label: "Churches Database", to: "/churches-database", icon: "ki-home-2" },
       { label: "Drip Campaigns", to: "/drip-campaigns", icon: "ki-sms" },
+      { label: "Email History", to: "/email-history", icon: "ki-time" },
       // The approve / hold / exclude queue for researched organizations (e.g. the 170 held from the Nov 23 import).
       { label: "Review Organizations", to: "/outreach-organizations", icon: "ki-shield-tick" },
     ],
