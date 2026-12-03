@@ -2,10 +2,11 @@
 // shared SES account's complaint/bounce rates climb) or through Gmail once office@iservapp.org is connected with a Google
 // service account; switch automatic sending on/off, send a few now, and see the last run / last error.
 // API: GET/PUT outreach/drip/auto ({ enabled } / { send_via }), POST/DELETE outreach/drip/auto/key (Super Admin), POST outreach/drip/auto/run-now
+// ({ max } = "Send 10 now"; { all: true } = "Send all due now", which carries on in the background while this card follows it)
 import React, { useCallback, useEffect, useRef, useState } from "react";
 
 type AutoStatus = {
-  connected: boolean; key_unreadable: boolean; service_account: string | null; sender: string; connected_at: string | null;
+  running?: boolean; connected: boolean; key_unreadable: boolean; service_account: string | null; sender: string; connected_at: string | null;
   enabled: boolean; window: string; in_window: boolean; last_run_at: string | null; last_sent: number | null;
   last_error: string | null; last_error_at: string | null; paused_until: string | null;
   daily_limit: number; sent_today: number; due_now: number; has_postal_address: boolean; scope: string;
@@ -28,6 +29,20 @@ const DripAutoSend: React.FC<{ axios: any; onChange?: () => void }> = ({ axios, 
   }, []);
   useEffect(() => { load(); }, [load]);
 
+  // While emails are going out, refresh the counts every few seconds; when the run ends, refresh the rest of the page.
+  const running = !!st?.running;
+  const wasRunning = useRef(false);
+  useEffect(() => {
+    if (!running) {
+      if (wasRunning.current) { wasRunning.current = false; setNote(null); onChange?.(); }
+      return;
+    }
+    wasRunning.current = true;
+    const t = window.setInterval(load, 4000);
+    return () => window.clearInterval(t);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [running, load]);
+
   const act = async (fn: () => Promise<any>) => {
     setBusy(true); setNote(null);
     try { const res: any = await fn(); if (res?.data && "connected" in res.data) setSt(res.data); else if (res?.data?.status) setSt(res.data.status); else await load(); if (res?.message) setNote(res.message); onChange?.(); }
@@ -41,6 +56,14 @@ const DripAutoSend: React.FC<{ axios: any; onChange?: () => void }> = ({ axios, 
   };
 
   if (!st) return null;
+  const leftToday = Math.max(0, st.effective_limit - st.sent_today);
+  const sendable = Math.min(st.due_now, leftToday);
+  const sendAll = () => {
+    const rest = st.due_now - sendable;
+    const msg = `Send ${rest ? "" : "all "}${sendable.toLocaleString()} due email${sendable === 1 ? "" : "s"} right now, from every campaign?`
+      + (rest ? `\n\n${st.due_now.toLocaleString()} are due, but only ${leftToday.toLocaleString()} more can go out today (limit ${st.effective_limit.toLocaleString()} a day). The other ${rest.toLocaleString()} stay due for another day.` : "");
+    if (window.confirm(msg)) act(() => axios({ url: "outreach/drip/auto/run-now", method: "POST", data: { all: true }, timeout: 60000 }));
+  };
   return (
     <div className="card card-body mb-5">
       <div className="d-flex flex-wrap gap-3 align-items-center">
@@ -73,9 +96,11 @@ const DripAutoSend: React.FC<{ axios: any; onChange?: () => void }> = ({ axios, 
           <div><span className="text-muted">Sent today:</span> <b>{st.sent_today.toLocaleString()}</b> of {st.effective_limit.toLocaleString()}</div>
           <div><span className="text-muted">Due now (all campaigns):</span> <b>{st.due_now.toLocaleString()}</b></div>
           <div><span className="text-muted">Last run:</span> {when(st.last_run_at)}{st.last_sent ? ` (${st.last_sent} sent)` : ""}</div>
-          <div><span className="text-muted">Right now:</span> {st.enabled ? (st.paused_until ? `paused until ${when(st.paused_until)}` : st.in_window ? "sending hours" : "outside sending hours") : "switched off"}</div>
+          <div><span className="text-muted">Right now:</span> {running ? "sending…" : st.enabled ? (st.paused_until ? `paused until ${when(st.paused_until)}` : st.in_window ? "sending hours" : "outside sending hours") : "switched off"}</div>
           <div className="ms-auto d-flex gap-2">
-            <button className="btn btn-sm btn-light-primary" disabled={busy || !st.due_now} onClick={() => { if (window.confirm("Send up to 10 due emails right now (counts toward today's limit)?")) act(() => axios({ url: "outreach/drip/auto/run-now", method: "POST", data: { max: 10 }, timeout: 180000 })); }}>Send 10 now</button>
+            <button className="btn btn-sm btn-light-primary" disabled={busy || running || !st.due_now} onClick={() => { if (window.confirm("Send up to 10 due emails right now (counts toward today's limit)?")) act(() => axios({ url: "outreach/drip/auto/run-now", method: "POST", data: { max: 10 }, timeout: 180000 })); }}>Send 10 now</button>
+            <button className="btn btn-sm btn-primary" disabled={busy || running || !sendable} onClick={sendAll}
+              title={st.due_now && !leftToday ? "Today's limit is reached" : "Send every due email, up to today's limit"}>{running ? "Sending…" : "Send all due now"}</button>
             <button className="btn btn-sm btn-light" onClick={() => setShowSetup((v) => !v)}>{showSetup ? "Hide Gmail setup" : st.connected ? "Gmail setup" : "Move to Gmail"}</button>
           </div>
         </div>
