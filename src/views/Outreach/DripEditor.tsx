@@ -46,14 +46,14 @@ export const TestSendCard: React.FC<{ axios: any; campaign: string; steps: { num
 
 /* ---------------------------------------------------------------- wording editor */
 
-type TextStep = { number: number; subject: string; body: string; wait_days: number; edited: boolean; original: { subject: string; body: string; wait_days: number } };
+export type TextStep = { number: number; subject: string; body: string; wait_days: number; edited: boolean; original: { subject: string; body: string; wait_days: number } };
 type Draft = { subject: string; body: string; wait_days: number };
 
-export const WordingEditor: React.FC<{ axios: any; campaign: string; campaignName: string; onClose: () => void; onSaved: () => void; senderEmail?: string }> = ({ axios, campaign, campaignName, onClose, onSaved, senderEmail }) => {
+export const WordingEditor: React.FC<{ axios: any; campaign: string; campaignName: string; onClose: () => void; onSaved: () => void; senderEmail?: string; startStep?: number }> = ({ axios, campaign, campaignName, onClose, onSaved, senderEmail, startStep = 0 }) => {
   const [steps, setSteps] = useState<TextStep[] | null>(null);
   const [tags, setTags] = useState<string[]>([]);
   const [drafts, setDrafts] = useState<Draft[]>([]);
-  const [active, setActive] = useState(0);
+  const [active, setActive] = useState(startStep);
   const [saving, setSaving] = useState(false);
   const [preview, setPreview] = useState<{ subject: string; body_html: string } | null>(null);
   const [testTo, setTestTo] = useState(() => savedTestTo(senderEmail));

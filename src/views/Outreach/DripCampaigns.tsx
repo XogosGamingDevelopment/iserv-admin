@@ -14,7 +14,7 @@ import useAxios from "../../hooks/useAxios";
 import { PageToolbar } from "../common";
 import ContentLoader from "../common/ContentLoader";
 import { Modal, STATES, fmtDate, label, statusBadge } from "./crm";
-import { TestSendCard, WordingEditor, copyFormatted } from "./DripEditor";
+import { TestSendCard, WordingEditor, copyFormatted, TextStep } from "./DripEditor";
 import DripHistory from "./DripHistory";
 import DripAutoSend from "./DripAutoSend";
 
@@ -114,7 +114,8 @@ const DripCampaigns: React.FC = () => {
   const [missingAddress, setMissingAddress] = useState(false);
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const [viewing, setViewing] = useState<DueItem | null>(null);
-  const [editing, setEditing] = useState(false);
+  const [editing, setEditing] = useState<number | null>(null); // which email (0-based) the wording editor opens on
+  const [texts, setTexts] = useState<TextStep[] | null>(null); // Dec 8 2026: each email's wording, shown on the page
   const [copied, setCopied] = useState<string | null>(null);
   const [historyKey, setHistoryKey] = useState(0);
   // Add schools
@@ -162,7 +163,16 @@ const DripCampaigns: React.FC = () => {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [tab, peopleStatus, peoplePage]);
 
+  const loadTexts = useCallback(async () => {
+    try {
+      const res: any = await axios({ url: "outreach/drip/text", method: "GET", params: { campaign: tab } });
+      setTexts(res?.data?.steps ?? []);
+    } catch (e) { console.error("drip text", e); setTexts([]); }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [tab]);
+
   useEffect(() => { loadOverview(); }, [loadOverview]);
+  useEffect(() => { setTexts(null); loadTexts(); }, [loadTexts]);
   useEffect(() => { setDue(null); setSelected(new Set()); }, [tab]);
   useEffect(() => { loadPeople(); }, [loadPeople]);
   const refreshAll = () => { loadOverview(); loadPeople(); if (due) loadDue(); };
@@ -260,7 +270,7 @@ const DripCampaigns: React.FC = () => {
             <div className="card card-body mb-5">
               <div className="d-flex flex-wrap gap-2 align-items-center">
                 <div className="fw-bold fs-4 me-auto">{campaign.name}</div>
-                <button className="btn btn-sm btn-light-primary" onClick={() => setEditing(true)}>Edit wording</button>
+                <button className="btn btn-sm btn-light-primary" onClick={() => setEditing(0)}>Edit wording</button>
               </div>
               <div className="text-muted fs-6 mb-4">{campaign.description}</div>
               <div className="is-stat-grid mb-5">
@@ -281,12 +291,38 @@ const DripCampaigns: React.FC = () => {
                         <td className="text-muted fs-7">{s.wait_days === 0 ? "Right away" : `${s.wait_days} days after email ${s.number - 1}`}</td>
                         <td>{s.subject}{s.edited ? <span className="badge badge-light-warning ms-2">Edited</span> : null}</td>
                         <td className="text-center">{s.waiting}</td>
-                        <td className="text-end"><button className="btn btn-sm btn-light" onClick={() => openPreview(s.number)}>Preview</button></td>
+                        <td className="text-end text-nowrap">
+                          <button className="btn btn-sm btn-light me-1" onClick={() => openPreview(s.number)}>Preview</button>
+                          <button className="btn btn-sm btn-light-primary" onClick={() => setEditing(s.number - 1)}>Edit</button>
+                        </td>
                       </tr>
                     ))}
                   </tbody>
                 </table>
               </div>
+            </div>
+
+            {/* The emails' wording (Dec 8 2026), so it can be read and edited from the page */}
+            <div className="card card-body mb-5">
+              <div className="fw-bold fs-5 mb-1">The emails</div>
+              <div className="text-muted fs-7 mb-4">The wording of every email in this campaign. Words in <code>{"{{double braces}}"}</code> are filled in for each person (their name, school and so on). Click <i>Edit</i> to change an email; changes apply to every email sent after you save.</div>
+              {texts === null ? <div className="text-muted fs-7">Loading…</div> : !texts.length ? <div className="text-muted fs-7">Couldn't load the wording. Refresh the page to try again.</div> : (
+                <div className="d-flex flex-column gap-4">
+                  {texts.map((t, i) => (
+                    <div key={t.number} className="border rounded p-4">
+                      <div className="d-flex flex-wrap gap-2 align-items-start mb-2">
+                        <div className="me-auto">
+                          <div className="text-muted fs-8 text-uppercase fw-bold">Email {t.number} · {t.wait_days === 0 || i === 0 ? "sent right away" : `${t.wait_days} days after email ${t.number - 1}`}{t.edited ? <span className="badge badge-light-warning ms-2">Edited</span> : null}</div>
+                          <div className="fw-bold fs-6 mt-1">{t.subject}</div>
+                        </div>
+                        <button className="btn btn-sm btn-light me-1" onClick={() => openPreview(t.number)}>Preview</button>
+                        <button className="btn btn-sm btn-primary" onClick={() => setEditing(i)}>Edit this email</button>
+                      </div>
+                      <div className="fs-7 rounded p-3" style={{ background: "var(--bs-gray-100, #f3f4f6)", whiteSpace: "pre-wrap", maxHeight: 360, overflowY: "auto" }}>{t.body}</div>
+                    </div>
+                  ))}
+                </div>
+              )}
             </div>
 
             <TestSendCard axios={axios} campaign={campaign.key} steps={campaign.steps} senderEmail={settings?.sender_email} />
@@ -494,9 +530,9 @@ const DripCampaigns: React.FC = () => {
         </Modal>
       ) : null}
 
-      {editing && campaign ? (
-        <WordingEditor axios={axios} campaign={campaign.key} campaignName={campaign.name} senderEmail={settings?.sender_email}
-          onClose={() => setEditing(false)} onSaved={() => { loadOverview(); if (due) loadDue(); }} />
+      {editing !== null && campaign ? (
+        <WordingEditor axios={axios} campaign={campaign.key} campaignName={campaign.name} senderEmail={settings?.sender_email} startStep={editing}
+          onClose={() => setEditing(null)} onSaved={() => { loadOverview(); loadTexts(); if (due) loadDue(); }} />
       ) : null}
 
       {viewing ? (
