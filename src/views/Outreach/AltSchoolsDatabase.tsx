@@ -86,7 +86,7 @@ export const AltSchoolPopup: React.FC<{ id: string; onClose: (changed: boolean) 
               <span className="badge badge-light-primary">{ALT_KIND_LABEL[school.kind] ?? label(school.kind)}</span>
               {school.grades ? <span className="badge badge-light">Grades {school.grades}</span> : null}
               {school.serves_high_school ? <span className="badge badge-light-success">High school</span> : null}
-              {school.efa_participating ? <span className="badge badge-light-info">Education Freedom Account school</span> : null}
+              {school.efa_participating ? <span className="badge badge-light-info">School-choice program school (ESA / voucher / tax credit)</span> : null}
               {school.checked ? <span className="badge badge-light-success">Confirmed open</span> : null}
             </div>
             <Field k={coop ? "Meets at" : "Address"}>{[school.address, school.city, school.state, school.zip].filter(Boolean).join(", ")}</Field>
@@ -218,7 +218,7 @@ const AltSchoolsDatabase: React.FC = () => {
             </select>
             {check("high_school", "Has high school grades")}
             {check("has_email", "Has an email")}
-            {check("efa", "Education Freedom Account school")}
+            {check("efa", "School-choice program school")}
             <input className="form-control form-control-sm w-275px" placeholder="Search name, city, affiliation or contact" value={filters.search} onChange={(e) => setFilter("search", e.target.value)} />
             <span className="ms-auto text-muted fs-7">{total.toLocaleString()} schools</span>
           </div>

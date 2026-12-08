@@ -3,10 +3,10 @@
 //   2. Nonprofits: when a school wants iServ (status Interested / Partnered), invite the nonprofits in its county.
 //   3. Cities (Nov 25): the same trigger invites the Parks & Recreation departments of cities within 5 miles.
 // Sending: by hand (export the due emails, mail merge from Google Workspace, Mark sent) or, since Dec 1 2026, Automatic
-// sending (DripAutoSend.tsx): through Amazon SES for now, by the owner's choice, capped at 1,000 a day (200 until Dec 3 2026) and stopped if the
+// sending (DripAutoSend.tsx): through Amazon SES for now, by the owner's choice, capped at 2,000 a day (200 until Dec 3 2026, 1,000 until Dec 8) and stopped if the
 // shared SES account's complaints/bounces climb (it carries iServ's sign-up and password emails), then Gmail.
 // Dec 1 2026: "Send a test email" (one sample email to any address, through SES, capped at 30 an hour), "Edit wording"
-// (DripEditor.tsx), the fox-and-logo header on every email's HTML, "Copy formatted email", and up to 1,000 a day.
+// (DripEditor.tsx), the fox-and-logo header on every email's HTML, "Copy formatted email", and up to 2,000 a day.
 // API: GET outreach/drip/overview | preview | due | enrollments, PUT drip/settings, POST drip/enroll | mark-sent,
 // PATCH drip/enrollments/:id.
 import React, { useCallback, useEffect, useMemo, useState } from "react";
@@ -83,8 +83,8 @@ const SenderCard: React.FC<{ axios: any; settings: Settings; onSaved: () => void
             </div>
           ))}
           <div className="col-md-4">
-            <label className="form-label fs-8 text-muted mb-1">Emails a day (up to 1,000)</label>
-            <input type="number" min={10} max={1000} className="form-control form-control-sm" value={form.daily_limit} onChange={(e) => set("daily_limit", e.target.value)} />
+            <label className="form-label fs-8 text-muted mb-1">Emails a day (up to 2,000)</label>
+            <input type="number" min={10} max={2000} className="form-control form-control-sm" value={form.daily_limit} onChange={(e) => set("daily_limit", e.target.value)} />
             <div className="text-muted fs-8 mt-1">A new inbox should start near 100 a day and build up over 2–3 weeks.</div>
           </div>
           <div className="col-12">
@@ -235,7 +235,7 @@ const DripCampaigns: React.FC = () => {
           <div className="fw-bold fs-4 mb-2">How it works</div>
           <ol className="mb-2 fs-6">
             <li><b>Schools:</b> add the schools of a state (or one county) to the schools campaign. Each gets four emails over about three weeks about iServ, the verified Service Certificate and how staff track hours.</li>
-            <li><b>When emails go out:</b> adding schools makes email 1 due right away (it shows in <i>Due now</i>). With <b>Automatic sending</b> on, iServ sends due emails from your inbox on weekdays, 8 AM to 4 PM Central, up to your daily limit, and marks them sent: through Amazon SES for now (up to 1,000 a day), or through Gmail once you connect it. With it off, nothing goes out until you send them yourself. Each later email comes due a few days after the one before it was sent (the days are on each email below).</li>
+            <li><b>When emails go out:</b> adding schools makes email 1 due right away (it shows in <i>Due now</i>). With <b>Automatic sending</b> on, iServ sends due emails from your inbox on weekdays, 8 AM to 4 PM Central, up to your daily limit, and marks them sent: through Amazon SES for now (up to 2,000 a day), or through Gmail once you connect it. With it off, nothing goes out until you send them yourself. Each later email comes due a few days after the one before it was sent (the days are on each email below).</li>
             <li><b>Sending by hand instead:</b> open <i>Due now</i>, download the CSV and send it with a mail merge from your Google Workspace inbox (YAMM, GMass or Mailmeteor), or send one at a time with <i>Open in Gmail</i>. Then click <i>Mark sent</i>. Everything sent shows in <b>Email History</b>.</li>
             <li><b>When a school says yes:</b> set it to <i>Interested</i> or <i>Partnered</i> in the Schools Database. Its emails stop, and the nonprofit campaign can start for the nonprofits in its county, inviting them to post more projects for its students.</li>
             <li><b>Cities:</b> the same school also unlocks the cities campaign for the Parks & Recreation departments within 5 miles (Cities Database). Those emails say the school has already signed up, so the city knows students nearby are waiting for its projects.</li>
