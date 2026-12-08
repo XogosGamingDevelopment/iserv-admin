@@ -265,7 +265,7 @@ const SchoolPopup: React.FC<{ id: string; onClose: (changed: boolean) => void }>
 
 const SchoolsDatabase: React.FC = () => {
   const axiosInstance = useAxios();
-  const [filters, setFilters] = useState({ state: "", outreach_status: "", search: "", has_email: "", has_nhs: "" });
+  const [filters, setFilters] = useState({ state: "", outreach_status: "", search: "", email: "", has_email: "", has_nhs: "" });
   const [page, setPage] = useState(1);
   const [rows, setRows] = useState<School[]>([]);
   const [total, setTotal] = useState(0);
@@ -289,9 +289,9 @@ const SchoolsDatabase: React.FC = () => {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [filters, page]);
   useEffect(() => {
-    const t = window.setTimeout(load, filters.search ? 300 : 0);
+    const t = window.setTimeout(load, filters.search || filters.email ? 300 : 0);
     return () => window.clearTimeout(t);
-  }, [load, filters.search]);
+  }, [load, filters.search, filters.email]);
 
   const setFilter = (k: keyof typeof filters, v: string) => { setPage(1); setFilters((f) => ({ ...f, [k]: v })); };
   const pages = Math.max(1, Math.ceil(total / limit));
@@ -319,6 +319,7 @@ const SchoolsDatabase: React.FC = () => {
               <span className="form-check-label">Has NHS advisor</span>
             </label>
             <input className="form-control form-control-sm w-275px" placeholder="Search school, district, city or principal" value={filters.search} onChange={(e) => setFilter("search", e.target.value)} />
+            <input type="search" className="form-control form-control-sm w-250px" placeholder="Contact email (or part, e.g. @school.org)" aria-label="Contact email" value={filters.email} onChange={(e) => setFilter("email", e.target.value)} />
             <span className="ms-auto text-muted fs-7">{total.toLocaleString()} schools</span>
           </div>
         </div>
