@@ -15,7 +15,7 @@ import {
 
 export const ALT_KIND_LABEL: Record<string, string> = {
   private: "Private school", montessori: "Montessori", microschool: "Microschool", hybrid: "Hybrid / university-model",
-  homeschool_coop: "Homeschool co-op", online_private: "Private online school", other: "Other",
+  homeschool_coop: "Homeschool co-op", online_private: "Private online school", charter: "Charter school", other: "Other",
 };
 const KINDS = Object.keys(ALT_KIND_LABEL);
 
@@ -203,7 +203,7 @@ const AltSchoolsDatabase: React.FC = () => {
       <PageToolbar title="Private & Alternative Schools" />
       <div id="kt_content" className="content flex-column-fluid">
         <div className="card card-body mb-5 py-4">
-          <div className="text-muted fs-7 mb-3">Private and religious schools, Montessori schools, microschools, hybrid schools and homeschool co-ops. Public schools (including charter and public alternative schools) are in the Schools Database.</div>
+          <div className="text-muted fs-7 mb-3">Private and religious schools, Montessori schools, microschools, hybrid schools and homeschool co-ops, plus California charter schools. Other public schools (including public alternative schools, and charters outside California) are in the Schools Database.</div>
           <div className="d-flex flex-wrap gap-3 align-items-center">
             <select className="form-select form-select-sm w-auto" value={filters.state} onChange={(e) => setFilter("state", e.target.value)} aria-label="State">
               {STATES.map(([v, l]) => <option key={v} value={v}>{l}</option>)}

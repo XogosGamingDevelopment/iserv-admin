@@ -31,7 +31,7 @@ type InterestedSchool = {
 };
 const TAB_LABEL: Record<string, string> = { schools: "1 · Schools", nonprofits: "2 · Nonprofits", cities: "3 · Cities", alt_schools: "4 · Private & alternative" };
 const TARGET_LABEL: Record<string, string> = { schools: "School", nonprofits: "Nonprofit", cities: "City", alt_schools: "School / co-op" };
-const ALT_KINDS: [string, string][] = [["", "Every kind"], ["private", "Private schools"], ["montessori", "Montessori"], ["microschool", "Microschools"], ["hybrid", "Hybrid / university-model"], ["homeschool_coop", "Homeschool co-ops"], ["online_private", "Private online schools"], ["other", "Other"]];
+const ALT_KINDS: [string, string][] = [["", "Every kind"], ["private", "Private schools"], ["montessori", "Montessori"], ["microschool", "Microschools"], ["hybrid", "Hybrid / university-model"], ["homeschool_coop", "Homeschool co-ops"], ["online_private", "Private online schools"], ["charter", "Charter schools"], ["other", "Other"]];
 type EnrollmentRow = {
   _id: string; campaign: string; to_email: string; to_name?: string | null; to_role?: string | null; step: number; total_steps: number; status: string;
   stop_reason?: string | null; next_due_at?: string | null; last_sent_at?: string | null; target_name: string; target_place: string; via_school_name?: string | null;
