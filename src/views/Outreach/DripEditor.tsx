@@ -52,6 +52,7 @@ type Draft = { subject: string; body: string; wait_days: number };
 export const WordingEditor: React.FC<{ axios: any; campaign: string; campaignName: string; onClose: () => void; onSaved: () => void; senderEmail?: string; startStep?: number }> = ({ axios, campaign, campaignName, onClose, onSaved, senderEmail, startStep = 0 }) => {
   const [steps, setSteps] = useState<TextStep[] | null>(null);
   const [tags, setTags] = useState<string[]>([]);
+  const [pictures, setPictures] = useState<{ name: string; caption: string }[]>([]);
   const [drafts, setDrafts] = useState<Draft[]>([]);
   const [active, setActive] = useState(startStep);
   const [saving, setSaving] = useState(false);
@@ -69,6 +70,7 @@ export const WordingEditor: React.FC<{ axios: any; campaign: string; campaignNam
       const s: TextStep[] = res?.data?.steps ?? [];
       setSteps(s);
       setTags(res?.data?.tags ?? []);
+      setPictures(res?.data?.pictures ?? []);
       setDrafts(s.map((x) => ({ subject: x.subject, body: x.body, wait_days: x.wait_days })));
       setMeta({ updated_at: res?.data?.updated_at, updated_by_email: res?.data?.updated_by_email });
     } catch (e) { console.error("drip text", e); }
@@ -94,6 +96,17 @@ export const WordingEditor: React.FC<{ axios: any; campaign: string; campaignNam
     const end = el?.selectionEnd ?? cur.length;
     setD(key, cur.slice(0, start) + text + cur.slice(end));
     window.setTimeout(() => { if (el) { el.focus(); el.setSelectionRange(start + text.length, start + text.length); } }, 0);
+  };
+  // Dec 9 2026: a picture goes on a line of its own in the email ("[picture: dashboard]").
+  const insertPicture = (name: string) => {
+    const el = bodyRef.current;
+    const cur = String(d.body);
+    const at = el?.selectionStart ?? cur.length;
+    const nl = cur.indexOf("\n", at);
+    const lineEnd = nl === -1 ? cur.length : nl;
+    const text = `\n\n[picture: ${name}]\n\n`;
+    setD("body", (cur.slice(0, lineEnd) + text + cur.slice(lineEnd)).replace(/\n{3,}/g, "\n\n").trim());
+    window.setTimeout(() => el?.focus(), 0);
   };
   const useOriginal = () => setDrafts((all) => all.map((x, i) => (i === active ? { ...s.original } : x)));
 
@@ -159,6 +172,15 @@ export const WordingEditor: React.FC<{ axios: any; campaign: string; campaignNam
           <div className="d-flex flex-wrap gap-1 mb-4">
             {tags.map((t) => <button key={t} type="button" className="btn btn-sm btn-light py-1 px-2 fs-8" onClick={() => insertTag(t)}>{`{{${t}}}`}</button>)}
           </div>
+          {pictures.length ? (
+            <>
+              <div className="fw-bold fs-7 mb-1">Pictures</div>
+              <div className="text-muted fs-8 mb-2">Click one to add it after the line your cursor is on. It shows as <code>[picture: name]</code> on its own line; delete that line to take the picture out. Pictures appear in the formatted email, not in plain-text copies.</div>
+              <div className="d-flex flex-column gap-1 mb-4">
+                {pictures.map((p) => <button key={p.name} type="button" className="btn btn-sm btn-light py-1 px-2 fs-8 text-start" title={p.caption} onClick={() => insertPicture(p.name)}>{`[picture: ${p.name}]`} <span className="text-muted">{p.name === "dashboard" ? "example student dashboard + U.S. map" : p.name === "students" ? "students at a beach cleanup" : ""}</span></button>)}
+              </div>
+            </>
+          ) : null}
           <div className="fw-bold fs-7 mb-1">Writing tips</div>
           <ul className="text-muted fs-8 ps-4 mb-4">
             <li>A blank line starts a new paragraph.</li>

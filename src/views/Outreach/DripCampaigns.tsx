@@ -305,7 +305,7 @@ const DripCampaigns: React.FC = () => {
             {/* The emails' wording (Dec 8 2026), so it can be read and edited from the page */}
             <div className="card card-body mb-5">
               <div className="fw-bold fs-5 mb-1">The emails</div>
-              <div className="text-muted fs-7 mb-4">The wording of every email in this campaign. Words in <code>{"{{double braces}}"}</code> are filled in for each person (their name, school and so on). Click <i>Edit</i> to change an email; changes apply to every email sent after you save.</div>
+              <div className="text-muted fs-7 mb-4">The wording of every email in this campaign. Words in <code>{"{{double braces}}"}</code> are filled in for each person (their name, school and so on). A line like <code>[picture: dashboard]</code> puts a picture there (use <i>Preview</i> to see it). Click <i>Edit</i> to change an email; changes apply to every email sent after you save.</div>
               {texts === null ? <div className="text-muted fs-7">Loading…</div> : !texts.length ? <div className="text-muted fs-7">Couldn't load the wording. Refresh the page to try again.</div> : (
                 <div className="d-flex flex-column gap-4">
                   {texts.map((t, i) => (
