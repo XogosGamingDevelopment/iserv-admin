@@ -177,7 +177,7 @@ export const WordingEditor: React.FC<{ axios: any; campaign: string; campaignNam
               <div className="fw-bold fs-7 mb-1">Pictures</div>
               <div className="text-muted fs-8 mb-2">Click one to add it after the line your cursor is on. It shows as <code>[picture: name]</code> on its own line; delete that line to take the picture out. Pictures appear in the formatted email, not in plain-text copies.</div>
               <div className="d-flex flex-column gap-1 mb-4">
-                {pictures.map((p) => <button key={p.name} type="button" className="btn btn-sm btn-light py-1 px-2 fs-8 text-start" title={p.caption} onClick={() => insertPicture(p.name)}>{`[picture: ${p.name}]`} <span className="text-muted">{p.name === "dashboard" ? "example student dashboard + U.S. map" : p.name === "students" ? "students at a beach cleanup" : ""}</span></button>)}
+                {pictures.map((p) => <button key={p.name} type="button" className="btn btn-sm btn-light py-1 px-2 fs-8 text-start" title={p.caption} onClick={() => insertPicture(p.name)}>{`[picture: ${p.name}]`} <span className="text-muted">{p.name === "dashboard" ? "example student dashboard + U.S. map" : p.name === "students" ? "students at a beach cleanup" : p.name === "map" ? "website screenshot: project map + list" : ""}</span></button>)}
               </div>
             </>
           ) : null}
