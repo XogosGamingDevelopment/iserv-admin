@@ -144,7 +144,7 @@ const List: React.FC = () => {
                                   src={
                                     item?.imagepath
                                       ? item?.imagepath
-                                      : "./assets/media/svg/blank-image.svg"
+                                      : "/assets/media/svg/blank-image.svg"
                                   }
                                   alt={item?.title}
                                   style={{

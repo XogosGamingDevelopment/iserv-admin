@@ -62,7 +62,8 @@ const useAxios = () => {
             const message = data?.message || "An error occurred!";
             const error_type = data?.type || "error";
 
-            if (error_type === "unauthorized") {
+            // An expired or missing sign-in arrives as token_expired / token_missing (server middleware/auth.ts).
+            if (["unauthorized", "token_expired", "token_missing"].includes(error_type)) {
               localStorage.clear();
               navigate("/login");
               showErrorToast(message, status);

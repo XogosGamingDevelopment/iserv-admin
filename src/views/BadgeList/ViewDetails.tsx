@@ -21,7 +21,7 @@ const ViewDetails: React.FC<viewDetailProps> = (props) => {
                 src={
                   badgeInfo?.imagepath
                     ? badgeInfo?.imagepath
-                    : "./assets/media/svg/blank-image.svg"
+                    : "/assets/media/svg/blank-image.svg"
                 }
                 alt={badgeInfo?.title}
               />

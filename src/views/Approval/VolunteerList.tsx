@@ -173,7 +173,7 @@ const VolunteerList: React.FC = () => {
                           {item?.waiverpath ? (
                             <Link to={item?.waiverpath || "#"}>
                               <img
-                                src="assets/media/svg/pdf-icon.svg"
+                                src="/assets/media/svg/pdf-icon.svg"
                                 alt="waiver-form"
                                 height="30"
                                 width="30"

@@ -12,6 +12,8 @@ const AuthRoutes = () => {
   return (
     <Route element={<AuthLayout />}>
       <Route path="/" element={<Navigate to="login" replace />} />
+      {/* Unknown addresses: to sign-in, which sends a signed-in admin on to the dashboard (it used to be a blank page) */}
+      <Route path="*" element={<Navigate to="/login" replace />} />
       {/* Admins arriving from a Xogos sign-in (one-time code in the URL fragment) */}
       <Route path="sso" element={<XogosSso />} />
 

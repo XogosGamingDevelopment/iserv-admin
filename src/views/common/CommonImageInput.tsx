@@ -61,7 +61,7 @@ const CommonImageInput: React.FC<ImageInputProps> = ({
           !preview ? "image-input-empty" : ""
         }`}
         style={{
-          backgroundImage: `url('./assets/media/svg/blank-image.svg')`,
+          backgroundImage: `url('/assets/media/svg/blank-image.svg')`,
         }}
         data-kt-image-input="true"
       >
