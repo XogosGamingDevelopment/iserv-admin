@@ -63,7 +63,7 @@ const sections: { heading: string; items: NavItem[] }[] = [
     items: [
       { label: "Events", to: "/event-list", icon: "ki-calendar-add", also: ["/event-detail", "/create-update-event"] },
       { label: "Event Interests", to: "/event-interest-list", icon: "ki-element-5" },
-      { label: "Social Media", to: "/user-posts", icon: "ki-social-media" },
+      { label: "Service Stories", to: "/user-posts", icon: "ki-social-media" },
     ],
   },
   {

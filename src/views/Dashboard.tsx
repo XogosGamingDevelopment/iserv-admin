@@ -17,6 +17,7 @@ const attention: Tile[] = [
   { key: "volunteer_approval_count", label: "Volunteer sign-ups to approve", to: "/approval-volunteer-list", icon: "ki-people", tone: "amber" },
   { key: "image_approval_count", label: "Event photos to approve", to: "/approval-event-image-list", icon: "ki-picture", tone: "amber" },
   { key: "review_approval_count", label: "Feedback to review", to: "/approval-review-list", icon: "ki-messages", tone: "amber" },
+  { key: "story_approval_count", label: "Service stories to review", to: "/user-posts", icon: "ki-social-media", tone: "amber" },
   { key: "complaint_count", label: "Complaints and issues", to: "/reported-list", icon: "ki-message-notif", tone: "coral" },
 ];
 const people: Tile[] = [
@@ -86,6 +87,7 @@ function Dashboard() {
         completed_event_count: response.data.completed_event_count,
         self_report_new_count: response.data.self_report_new_count ?? 0,
         self_report_flagged_count: response.data.self_report_flagged_count ?? 0,
+        story_approval_count: response.data.story_approval_count ?? 0,
       });
     } catch (error: any) {
       console.error("Error in api request:", error);

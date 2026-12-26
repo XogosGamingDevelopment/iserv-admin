@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useRef, useState } from "react";
 import useAxios from "../../hooks/useAxios";
 import { Post } from "../../types/interfaces";
 import { PageToolbar } from "../common";
+import StoryReview from "./StoryReview";
 import useCommonActions from "../../hooks/useCommonActions";
 import helpers from "../../_helpers/common";
 import ContentLoader from "../common/ContentLoader";
@@ -18,6 +19,7 @@ const List: React.FC = () => {
   const [results, setResults] = useState<Post[] | null>(null);
   const [hasMore, setHasMore] = useState(true);
   const [postaction, setPostAction] = useState<string>("");
+  const [tab, setTab] = useState<"review" | "all">("review");
   const listRef = useRef<HTMLDivElement>(null);
 
   const getListData = React.useCallback(async () => {
@@ -108,14 +110,28 @@ const List: React.FC = () => {
   return (
     <>
       {/*Page toolbar Area Start*/}
-      <PageToolbar title="Social Media" />
+      <PageToolbar title="Service Stories" />
       {/*Page toolbar Area End*/}
       <div id="kt_content" className="content flex-column-fluid">
+        <div className="d-flex gap-2 mb-4">
+          <button type="button" className={`btn btn-sm ${tab === "review" ? "btn-primary" : "btn-light"}`} onClick={() => setTab("review")}>
+            To review
+          </button>
+          <button type="button" className={`btn btn-sm ${tab === "all" ? "btn-primary" : "btn-light"}`} onClick={() => setTab("all")}>
+            All stories
+          </button>
+        </div>
+        {tab === "review" && (
+          <div className="card card-body px-0">
+            <StoryReview onDone={() => setPagination((prev) => ({ ...prev, currentPage: 1 }))} />
+          </div>
+        )}
         <div
           className={`card card-height-width ${
             isLoading ? "overlay overlay-block" : ""
           } `}
           style={{
+            display: tab === "all" ? undefined : "none",
             minHeight: "74vh",
             maxHeight: "74vh",
           }}
